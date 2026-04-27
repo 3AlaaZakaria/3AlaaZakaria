@@ -18,6 +18,12 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         );
         CREATE INDEX IF NOT EXISTS idx_expenses_spent_at ON expenses(spent_at);
         CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
+
+        CREATE TABLE IF NOT EXISTS budgets (
+          category TEXT PRIMARY KEY,
+          monthly_limit REAL NOT NULL,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
       `);
       return db;
     })();

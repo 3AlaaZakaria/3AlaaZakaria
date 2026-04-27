@@ -9,6 +9,7 @@ export type { DonutSlice } from './RwDonutChart';
 export { RwInput } from './RwInput';
 export { RwLegend } from './RwLegend';
 export type { LegendItem } from './RwLegend';
+export { RwProgress } from './RwProgress';
 export { RwScreen } from './RwScreen';
 export { RwSectionHeader } from './RwSectionHeader';
 export { RwStatCard } from './RwStatCard';

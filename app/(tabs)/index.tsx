@@ -11,11 +11,13 @@ import {
   RwCard,
   RwDonutChart,
   RwLegend,
+  RwProgress,
   RwSectionHeader,
   RwStatCard,
   RwText,
 } from '@/components';
 import { getCategory } from '@/db/categories';
+import { useBudgets } from '@/hooks/useBudgets';
 import { useDashboard } from '@/hooks/useDashboard';
 import { colors, spacing } from '@/theme';
 import {
@@ -31,11 +33,14 @@ import {
 export default function DashboardScreen() {
   const router = useRouter();
   const { data, loading, refresh } = useDashboard();
+  const { statuses: budgetStatuses, summary: budgetSummary, refresh: refreshBudgets } =
+    useBudgets();
 
   useFocusEffect(
     useCallback(() => {
       refresh();
-    }, [refresh]),
+      refreshBudgets();
+    }, [refresh, refreshBudgets]),
   );
 
   const monthLabel = formatMonthLabel(new Date());
@@ -142,6 +147,62 @@ export default function DashboardScreen() {
           </View>
         </View>
 
+        {budgetStatuses.length ? (
+          <RwCard>
+            <RwSectionHeader
+              title="Budgets"
+              subtitle={
+                budgetSummary.overCount > 0
+                  ? `${budgetSummary.overCount} category over limit`
+                  : budgetSummary.warningCount > 0
+                  ? `${budgetSummary.warningCount} approaching limit`
+                  : 'On track this month'
+              }
+              actionLabel="Manage"
+              onAction={() => router.push('/(tabs)/budgets')}
+            />
+            <View style={styles.budgetList}>
+              {budgetStatuses.slice(0, 3).map((status) => {
+                const cat = getCategory(status.category);
+                return (
+                  <View key={status.category} style={styles.budgetRow}>
+                    <View style={styles.budgetHeader}>
+                      <RwText variant="bodyStrong">
+                        {cat.icon}  {cat.label}
+                      </RwText>
+                      <RwText
+                        variant="caption"
+                        tone={
+                          status.state === 'over'
+                            ? 'danger'
+                            : status.state === 'warning'
+                            ? 'muted'
+                            : 'success'
+                        }
+                      >
+                        {formatCurrency(status.spent)} / {formatCurrency(status.limit)}
+                      </RwText>
+                    </View>
+                    <RwProgress
+                      value={Math.min(status.pct, 1)}
+                      tone={status.state}
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          </RwCard>
+        ) : (
+          <RwCard>
+            <RwSectionHeader
+              title="Set a budget"
+              subtitle="Stay ahead by capping each category"
+              actionLabel="Open"
+              onAction={() => router.push('/(tabs)/budgets')}
+            />
+          </RwCard>
+        )}
+
         <RwCard>
           <RwSectionHeader
             title="Spending by category"
@@ -216,5 +277,17 @@ const styles = StyleSheet.create({
   empty: {
     textAlign: 'center',
     paddingVertical: spacing.lg,
+  },
+  budgetList: {
+    marginTop: spacing.md,
+    gap: spacing.md,
+  },
+  budgetRow: {
+    gap: spacing.xs,
+  },
+  budgetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
 });

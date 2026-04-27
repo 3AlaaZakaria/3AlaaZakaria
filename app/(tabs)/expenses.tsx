@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
   Pressable,
   RefreshControl,
   SectionList,
@@ -14,6 +15,7 @@ import { Expense } from '@/db/expenses';
 import { useExpenses } from '@/hooks/useExpenses';
 import { colors, radius, spacing } from '@/theme';
 import { formatCurrency } from '@/utils/currency';
+import { exportExpensesCsv } from '@/utils/csv';
 import { formatLongDate } from '@/utils/dates';
 
 type Section = { title: string; total: number; data: Expense[] };
@@ -21,6 +23,23 @@ type Section = { title: string; total: number; data: Expense[] };
 export default function ExpensesScreen() {
   const router = useRouter();
   const { expenses, loading, refresh } = useExpenses();
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = useCallback(async () => {
+    setExporting(true);
+    try {
+      const result = await exportExpensesCsv(expenses);
+      if (!result.ok && result.reason) {
+        Alert.alert('Export', result.reason);
+      } else if (result.ok && result.reason) {
+        Alert.alert('Export', result.reason);
+      }
+    } catch (err) {
+      Alert.alert('Export failed', err instanceof Error ? err.message : String(err));
+    } finally {
+      setExporting(false);
+    }
+  }, [expenses]);
 
   useFocusEffect(
     useCallback(() => {
@@ -45,13 +64,29 @@ export default function ExpensesScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <RwText variant="overline" tone="brand">
-          History
-        </RwText>
-        <RwText variant="h1">All expenses</RwText>
-        <RwText variant="caption" tone="muted">
-          {expenses.length} entries · tap to edit
-        </RwText>
+        <View style={styles.headerText}>
+          <RwText variant="overline" tone="brand">
+            History
+          </RwText>
+          <RwText variant="h1">All expenses</RwText>
+          <RwText variant="caption" tone="muted">
+            {expenses.length} entries · tap to edit
+          </RwText>
+        </View>
+        <Pressable
+          onPress={handleExport}
+          disabled={exporting || !expenses.length}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.exportBtn,
+            (pressed || exporting) && { opacity: 0.7 },
+            !expenses.length && { opacity: 0.4 },
+          ]}
+        >
+          <RwText variant="caption" tone="brand">
+            {exporting ? 'EXPORTING…' : 'EXPORT CSV'}
+          </RwText>
+        </Pressable>
       </View>
 
       <SectionList
@@ -131,7 +166,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  headerText: {
+    flex: 1,
     gap: spacing.xs,
+  },
+  exportBtn: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.brand.redwood,
+    backgroundColor: colors.brand.redwoodSoft,
   },
   list: {
     paddingHorizontal: spacing.lg,
