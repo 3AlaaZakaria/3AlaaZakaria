@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Redwood Expenses",
+    "slug": "redwood-expenses",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "redwoodexpenses",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#F4F1ED",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.redwood.expenses"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#C74634"
+      },
+      "package": "com.redwood.expenses"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
